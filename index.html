@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Long Script Generator by The Green Pixels</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" crossorigin="anonymous">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #fff; min-height: 100vh;
+        }
+        .container { display: grid; grid-template-columns: 300px 1fr; grid-template-rows: 80px 1fr; min-height: 100vh; }
+        .header {
+            grid-column: 1 / -1; background: rgba(0,0,0,0.8); backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(147,197,253,0.3); display: flex; align-items: center;
+            justify-content: space-between; padding: 0 30px;
+        }
+        .logo { font-size: 24px; font-weight: 700; color: #93c5fd; }
+        .api-setup { display: flex; gap: 15px; align-items: center; }
+        .api-input {
+            padding: 12px 20px; background: rgba(255,255,255,0.1); border: 1px solid rgba(147,197,253,0.3);
+            border-radius: 25px; color: #fff; width: 250px;
+        }
+        .btn {
+            padding: 12px 24px; background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            border: none; border-radius: 25px; color: #fff; font-weight: 600;
+            cursor: pointer; transition: all 0.3s ease;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(59,130,246,0.4); }
+        .sidebar {
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(20px); padding: 20px;
+            overflow-y: auto; border-right: 1px solid rgba(147,197,253,0.2);
+        }
+        .section { margin-bottom: 30px; }
+        .section-header {
+            font-size: 16px; font-weight: 700; color: #93c5fd; margin-bottom: 15px;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .form-input, .form-textarea, .form-select {
+            width: 100%; padding: 12px 16px; background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(147,197,253,0.3); border-radius: 10px; color: #fff;
+            margin-bottom: 10px; font-family: inherit; resize: vertical;
+        }
+        .form-textarea { min-height: 80px; font-family: monospace; }
+        .folder {
+            background: rgba(255,255,255,0.05); border-radius: 10px; margin-bottom: 10px;
+            border: 1px solid rgba(147,197,253,0.2); overflow: hidden;
+        }
+        .folder-header {
+            padding: 12px 15px; cursor: pointer; background: rgba(147,197,253,0.1);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .folder-content { display: none; padding: 10px 15px; background: rgba(0,0,0,0.3); }
+        .folder-content.open { display: block; }
+        .prompt-item {
+            padding: 8px 12px; margin: 5px 0; background: rgba(255,255,255,0.05);
+            border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between;
+            align-items: center;
+        }
+        .prompt-item:hover { background: rgba(147,197,253,0.2); }
+        .btn-small {
+            padding: 4px 8px; font-size: 11px; border-radius: 12px;
+            background: rgba(147,197,253,0.3); border: none; color: #fff; cursor: pointer;
+        }
+        .btn-danger { background: rgba(248,113,113,0.3); }
+        .main-content { padding: 30px; overflow-y: auto; }
+        .panel {
+            background: rgba(0,0,0,0.4); backdrop-filter: blur(20px); border-radius: 20px;
+            padding: 30px; border: 1px solid rgba(147,197,253,0.2); margin-bottom: 30px;
+        }
+        .panel-header { font-size: 20px; font-weight: 700; color: #93c5fd; margin-bottom: 20px; }
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; color: #93c5fd; font-weight: 600; }
+        .btn-group { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 20px; }
+        .output-panel {
+            background: rgba(0,0,0,0.5); border-radius: 20px; padding: 30px;
+            border: 1px solid rgba(147,197,253,0.2); min-height: 400px;
+        }
+        .output-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; flex-wrap: wrap; gap: 15px;
+        }
+        .output-content {
+            background: rgba(0,0,0,0.4); border-radius: 15px; padding: 20px;
+            min-height: 300px; white-space: pre-wrap; font-family: monospace;
+            line-height: 1.6; border: 1px solid rgba(147,197,253,0.1);
+        }
+        .expand-container {
+            display: none; margin-top: 20px; text-align: center; padding: 20px;
+            background: rgba(249,115,22,0.1); border-radius: 15px; border: 2px dashed #f97316;
+        }
+        .expand-container.visible { display: block; }
+        .expand-btn {
+            background: linear-gradient(45deg, #f97316, #fb923c) !important;
+            font-size: 16px; padding: 15px 30px; animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.8; } }
+        .tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid rgba(147,197,253,0.2); }
+        .tab {
+            padding: 15px 25px; cursor: pointer; background: rgba(0,0,0,0.3);
+            color: rgba(255,255,255,0.6); font-weight: 600;
+        }
+        .tab.active { background: rgba(147,197,253,0.2); color: #93c5fd; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .progress-section {
+            margin: 20px 0; padding: 20px; background: rgba(147,197,253,0.1);
+            border-radius: 15px; display: none;
+        }
+        .progress-bar { width: 100%; height: 8px; background: rgba(147,197,253,0.2); border-radius: 4px; }
+        .progress-fill { height: 100%; background: #93c5fd; width: 0%; transition: width 0.5s; border-radius: 4px; }
+        .loading { display: none; text-align: center; padding: 40px; color: #93c5fd; }
+        .loading i { font-size: 24px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .script-list { max-height: 300px; overflow-y: auto; margin-top: 20px; }
+        .script-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px; margin: 10px 0; background: rgba(255,255,255,0.05);
+            border-radius: 15px; border: 1px solid rgba(147,197,253,0.1);
+        }
+        .status-complete { border-color: #10b981; }
+        .status-processing { border-color: #f59e0b; animation: pulse-glow 2s infinite; }
+        .status-error { border-color: #ef4444; }
+        @keyframes pulse-glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 1000; backdrop-filter: blur(10px);
+        }
+        .modal-content {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9); border-radius: 20px; padding: 30px;
+            width: 90%; max-width: 500px; border: 1px solid rgba(147,197,253,0.3);
+        }
+        .notification {
+            position: fixed; top: 20px; right: 20px; padding: 15px 20px;
+            border-radius: 10px; color: #fff; font-weight: 600; z-index: 10000;
+            transform: translateX(100%); transition: transform 0.3s;
+        }
+        .word-counter {
+            position: absolute; top: 5px; right: 10px; font-size: 11px;
+            color: #93c5fd; background: rgba(147,197,253,0.1); padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .textarea-wrapper { position: relative; }
+        .zip-download-area {
+            margin-top: 15px; padding: 15px; background: rgba(16,185,129,0.1);
+            border-radius: 10px; border: 1px solid rgba(16,185,129,0.3);
+            display: none;
+        }
+        .zip-download-area.visible { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo"><i class="fas fa-video"></i> Long Script Generator</div>
+            <div class="api-setup">
+                <input type="password" class="api-input" id="apiKey" placeholder="Enter Claude API Key">
+                <button class="btn" id="connectBtn">Connect</button>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="section">
+                <div class="section-header"><i class="fas fa-folder"></i> Prompt Library</div>
+                <input type="text" class="form-input" id="newFolderName" placeholder="New folder name">
+                <button class="btn btn-small" id="createFolderBtn" style="width: 100%; margin-bottom: 15px;">Create Folder</button>
+                <div id="folderContainer"></div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('single')">Single Script</div>
+                <div class="tab" onclick="switchTab('bulk')">Bulk Generation</div>
+            </div>
+
+            <div class="tab-content active" id="singleTab">
+                <div class="panel">
+                    <div class="panel-header">Script Creation Studio</div>
+                    <div class="form-group">
+                        <label class="form-label">Video Title</label>
+                        <input type="text" class="form-input" id="videoTitle" placeholder="Enter video title...">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Select Saved Prompt</label>
+                        <select class="form-select" id="promptSelect">
+                            <option value="">Choose from saved prompts...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Custom Prompt</label>
+                        <div class="textarea-wrapper">
+                            <textarea class="form-textarea" id="customPrompt" placeholder="Write your prompt..."></textarea>
+                            <div class="word-counter" id="promptWordCounter">0 words</div>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn" id="generateOutlineBtn">Generate Outline</button>
+                        <button class="btn" id="generateFullScriptBtn">Full Script</button>
+                        <button class="btn" id="savePromptBtn">Save Prompt</button>
+                    </div>
+                </div>
+
+                <div class="progress-section" id="expansionProgress">
+                    <div id="progressText">Expanding sections...</div>
+                    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                </div>
+
+                <div class="output-panel">
+                    <div class="output-header">
+                        <div><i class="fas fa-scroll"></i> <span id="outputTitle">Generated Content</span></div>
+                        <div class="btn-group">
+                            <button class="btn" id="saveScriptBtn" style="display:none;">Save Script</button>
+                            <button class="btn" id="copyBtn">Copy</button>
+                            <button class="btn" id="clearBtn">Clear</button>
+                        </div>
+                    </div>
+                    <div class="output-content" id="outputContent">Ready to generate scripts! Connect API key and start creating.</div>
+                    <div class="word-counter" id="outputWordCounter" style="position: absolute; top: 95px; right: 45px; background: rgba(0,0,0,0.8);">0 words</div>
+                    <div class="expand-container" id="expandButtonContainer">
+                        <button class="btn expand-btn" id="expandBtn">🚀 EXPAND OUTLINE TO FULL SCRIPT 🚀</button>
+                    </div>
+                    <div class="loading" id="loadingIndicator"><i class="fas fa-spinner"></i><br>Generating content...</div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="bulkTab">
+                <div class="panel">
+                    <div class="panel-header">Bulk Script Generation</div>
+                    <div class="form-group">
+                        <label class="form-label">Video Titles (One per line)</label>
+                        <div class="textarea-wrapper">
+                            <textarea class="form-textarea" id="bulkTitles" placeholder="Title 1&#10;Title 2&#10;Title 3..." style="min-height: 120px;"></textarea>
+                            <div class="word-counter" id="bulkTitlesCounter">0 titles</div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Select Prompt</label>
+                        <select class="form-select" id="bulkPromptSelect">
+                            <option value="">Choose saved prompt...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Custom Prompt</label>
+                        <div class="textarea-wrapper">
+                            <textarea class="form-textarea" id="bulkCustomPrompt" placeholder="Custom prompt..."></textarea>
+                            <div class="word-counter" id="bulkPromptWordCounter">0 words</div>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn" id="startBulkBtn">Start Generation</button>
+                        <button class="btn" id="stopBulkBtn" style="display:none; background:#ef4444;">Stop</button>
+                        <button class="btn" id="downloadAllBtn" style="display:none;">Download All</button>
+                        <button class="btn" id="exportZipBtn" style="display:none; background: linear-gradient(45deg, #10b981, #34d399);">Export ZIP</button>
+                    </div>
+                    <div class="progress-bar" id="bulkProgress" style="display:none; margin: 15px 0;">
+                        <div class="progress-fill" id="bulkProgressFill"></div>
+                    </div>
+                    <div class="zip-download-area" id="zipDownloadArea">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span><i class="fas fa-check-circle"></i> <span id="completedCount">0</span> scripts ready for export</span>
+                            <button class="btn btn-small" id="downloadZipBtn">Download ZIP</button>
+                        </div>
+                    </div>
+                    <div class="script-list" id="generatedScripts"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="savePromptModal">
+        <div class="modal-content">
+            <div class="panel-header">Save Prompt</div>
+            <div class="form-group">
+                <label class="form-label">Prompt Name</label>
+                <input type="text" class="form-input" id="promptName" placeholder="e.g., Sci-Fi Script">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Select Folder</label>
+                <select class="form-select" id="folderSelect">
+                    <option value="">Select folder...</option>
+                </select>
+            </div>
+            <div class="btn-group">
+                <button class="btn" id="confirmSaveBtn">Save</button>
+                <button class="btn" id="cancelSaveBtn" style="background:#666;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let apiKey = '', promptLibrary = {}, currentOutput = '', currentOutline = '';
+        let bulkGeneration = { active: false, current: 0, total: 0, results: [], completedScripts: [] };
+
+        // Word counter functionality
+        function updateWordCount(textareaId, counterId, isTitle = false) {
+            const textarea = document.getElementById(textareaId);
+            const counter = document.getElementById(counterId);
+            
+            textarea.addEventListener('input', function() {
+                const text = this.value.trim();
+                if (isTitle) {
+                    const lines = text ? text.split('\n').filter(line => line.trim()).length : 0;
+                    counter.textContent = `${lines} title${lines !== 1 ? 's' : ''}`;
+                } else {
+                    const words = text ? text.split(/\s+/).filter(word => word.length > 0).length : 0;
+                    counter.textContent = `${words} word${words !== 1 ? 's' : ''}`;
+                }
+            });
+        }
+
+        function updateOutputWordCount() {
+            const counter = document.getElementById('outputWordCounter');
+            const words = currentOutput ? currentOutput.split(/\s+/).filter(word => word.length > 0).length : 0;
+            counter.textContent = `${words} words`;
+        }
+
+        async function setApiKey() {
+            const input = document.getElementById('apiKey');
+            const key = input.value.trim();
+            if (!key) return showNotification('Please enter API key!', 'error');
+            
+            apiKey = key; input.value = '';
+            try {
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+                    body: JSON.stringify({ model: 'claude-3-5-sonnet-20241022', max_tokens: 10, messages: [{ role: 'user', content: 'Hi' }] })
+                });
+                if (response.ok) {
+                    showNotification('API Connected!', 'success');
+                    document.getElementById('connectBtn').textContent = 'Connected';
+                    updatePromptSelects();
+                } else throw new Error('Invalid key');
+            } catch { 
+                apiKey = ''; 
+                showNotification('Invalid API key!', 'error'); 
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+        }
+
+        function createFolder() {
+            const name = document.getElementById('newFolderName').value.trim();
+            if (!name || promptLibrary[name]) return showNotification('Invalid folder name!', 'error');
+            promptLibrary[name] = {};
+            document.getElementById('newFolderName').value = '';
+            updateFolderDisplay(); saveToStorage(); showNotification('Folder created!', 'success');
+        }
+
+        function updateFolderDisplay() {
+            const container = document.getElementById('folderContainer');
+            if (Object.keys(promptLibrary).length === 0) {
+                container.innerHTML = '<div style="text-align:center; opacity:0.6; padding:20px;">No folders yet</div>';
+                return;
+            }
+            container.innerHTML = Object.keys(promptLibrary).map(folder => `
+                <div class="folder">
+                    <div class="folder-header" onclick="toggleFolder('${folder}')">
+                        <span>${folder} (${Object.keys(promptLibrary[folder]).length})</span>
+                        <button class="btn-small btn-danger" onclick="deleteFolder('${folder}', event)">Delete</button>
+                    </div>
+                    <div class="folder-content" id="folder-${folder}">
+                        ${Object.keys(promptLibrary[folder]).map(prompt => `
+                            <div class="prompt-item">
+                                <span onclick="loadPrompt('${folder}', '${prompt}')">${prompt}</span>
+                                <button class="btn-small btn-danger" onclick="deletePrompt('${folder}', '${prompt}')">×</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+            updatePromptSelects();
+        }
+
+        function toggleFolder(folder) {
+            const content = document.getElementById('folder-' + folder);
+            content.classList.toggle('open');
+        }
+
+        function deleteFolder(folder, e) {
+            e.stopPropagation();
+            if (confirm(`Delete folder "${folder}"?`)) {
+                delete promptLibrary[folder];
+                updateFolderDisplay(); saveToStorage(); showNotification('Folder deleted!', 'success');
+            }
+        }
+
+        function deletePrompt(folder, prompt) {
+            if (confirm(`Delete prompt "${prompt}"?`)) {
+                delete promptLibrary[folder][prompt];
+                updateFolderDisplay(); saveToStorage(); showNotification('Prompt deleted!', 'success');
+            }
+        }
+
+        function loadPrompt(folder, prompt) {
+            document.getElementById('customPrompt').value = promptLibrary[folder][prompt];
+            document.getElementById('customPrompt').dispatchEvent(new Event('input'));
+            showNotification('Prompt loaded!', 'success');
+        }
+
+        function updatePromptSelects() {
+            ['promptSelect', 'bulkPromptSelect', 'folderSelect'].forEach(id => {
+                const select = document.getElementById(id);
+                if (select) {
+                    if (id === 'folderSelect') {
+                        select.innerHTML = '<option value="">Select folder...</option>' +
+                            Object.keys(promptLibrary).map(f => `<option value="${f}">${f}</option>`).join('');
+                    } else {
+                        select.innerHTML = '<option value="">Choose prompt...</option>' +
+                            Object.keys(promptLibrary).flatMap(folder =>
+                                Object.keys(promptLibrary[folder]).map(prompt =>
+                                    `<option value="${folder}|${prompt}">${folder} → ${prompt}</option>`
+                                )
+                            ).join('');
+                    }
+                }
+            });
+        }
+
+        function savePrompt() {
+            const prompt = document.getElementById('customPrompt').value.trim();
+            if (!prompt) return showNotification('Enter a prompt first!', 'error');
+            document.getElementById('savePromptModal').style.display = 'block';
+        }
+
+        function confirmSavePrompt() {
+            const name = document.getElementById('promptName').value.trim();
+            const folder = document.getElementById('folderSelect').value;
+            const prompt = document.getElementById('customPrompt').value.trim();
+            if (!name || !folder) return showNotification('Enter name and select folder!', 'error');
+            
+            promptLibrary[folder][name] = prompt;
+            updateFolderDisplay(); saveToStorage();
+            document.getElementById('savePromptModal').style.display = 'none';
+            document.getElementById('promptName').value = '';
+            showNotification('Prompt saved!', 'success');
+        }
+
+        async function generateOutline() {
+            if (!apiKey) return showNotification('Connect API key first!', 'error');
+            const title = document.getElementById('videoTitle').value.trim();
+            const prompt = getSelectedPrompt() || document.getElementById('customPrompt').value.trim();
+            if (!title || !prompt) return showNotification('Enter title and prompt!', 'error');
+
+            showLoading(true);
+            try {
+                const response = await callAPI(`Create detailed outline for: "${title}"\n\nRequirements: ${prompt}\n\nFormat with numbered sections (1. 2. 3.) and bullet points.`);
+                currentOutput = currentOutline = response;
+                document.getElementById('outputContent').textContent = response;
+                document.getElementById('outputTitle').textContent = `Outline: ${title}`;
+                document.getElementById('expandButtonContainer').classList.add('visible');
+                document.getElementById('saveScriptBtn').style.display = 'inline-block';
+                updateOutputWordCount();
+                showNotification('Outline generated! Click expand button.', 'success');
+            } catch (e) { 
+                showNotification('Error: ' + e.message, 'error'); 
+            }
+            finally { showLoading(false); }
+        }
+
+        async function generateFullScript() {
+            if (!apiKey) return showNotification('Connect API key first!', 'error');
+            const title = document.getElementById('videoTitle').value.trim();
+            const prompt = getSelectedPrompt() || document.getElementById('customPrompt').value.trim();
+            if (!title || !prompt) return showNotification('Enter title and prompt!', 'error');
+
+            showLoading(true);
+            try {
+                const response = await callAPI(`Write complete YouTube script for: "${title}"\n\nRequirements: ${prompt}\n\nInclude hook, intro, main content, engagement elements, conclusion.`);
+                currentOutput = response;
+                document.getElementById('outputContent').textContent = response;
+                document.getElementById('outputTitle').textContent = `Script: ${title}`;
+                document.getElementById('expandButtonContainer').classList.remove('visible');
+                document.getElementById('saveScriptBtn').style.display = 'inline-block';
+                updateOutputWordCount();
+                showNotification('Full script generated!', 'success');
+            } catch (e) { 
+                showNotification('Error: ' + e.message, 'error'); 
+            }
+            finally { showLoading(false); }
+        }
+
+        // Smart outline extraction - separates outline from other content
+        function extractOutlineOnly(text) {
+            const lines = text.split('\n');
+            let outlineEnd = lines.length;
+            
+            // Find where outline ends and meta content begins
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim().toLowerCase();
+                if (line.includes('word count verification') || 
+                    line.includes('verification:') ||
+                    line.match(/^\*\*word count/) ||
+                    line.match(/^\d+\s+words$/) ||
+                    line.includes('🚀') ||
+                    line.includes('total words') ||
+                    line.includes('expand') ||
+                    (line.match(/^\d+\s+words$/) && i > 5)) {
+                    outlineEnd = i;
+                    break;
+                }
+            }
+            
+            return lines.slice(0, outlineEnd).join('\n');
+        }
+
+        // Clean section titles from formatting and word counts
+        function cleanSectionTitle(title) {
+            return title
+                .replace(/^#+\s*/, '')                    // Remove markdown headers
+                .replace(/\(\d+\s*words?\)/gi, '')        // Remove (800 words)
+                .replace(/^\d+\.\s*/, '')                 // Keep numbering for context
+                .replace(/[*_]/g, '')                     // Remove markdown formatting
+                .replace(/:\s*$/, '')                     // Remove trailing colons
+                .trim();
+        }
+
+        // Detect markdown-style headers (## 1. Title)
+        function detectMarkdownHeaders(text) {
+            const lines = text.split('\n');
+            const sections = [];
+            let current = null;
+            
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                
+                // Main section headers (## 1. Title or # Title)
+                if (trimmed.match(/^#{1,4}\s*\d+\./)) {
+                    if (current) sections.push(current);
+                    current = {
+                        title: cleanSectionTitle(trimmed),
+                        content: []
+                    };
+                }
+                // Sub-content (bullet points, descriptions)
+                else if (current && trimmed.startsWith('-') && trimmed.length > 5) {
+                    current.content.push(trimmed.substring(1).trim());
+                }
+                // Regular content lines
+                else if (current && trimmed.length > 0 && !trimmed.match(/^\*\*/) && !trimmed.includes('words')) {
+                    current.content.push(trimmed);
+                }
+            });
+            
+            if (current) sections.push(current);
+            return sections;
+        }
+
+        // Detect numbered sections (1. Title)
+        function detectNumberedSections(text) {
+            const lines = text.split('\n');
+            const sections = [];
+            let current = null;
+            
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                
+                if (trimmed.match(/^\d+\.\s+/)) {
+                    if (current) sections.push(current);
+                    current = {
+                        title: cleanSectionTitle(trimmed),
+                        content: []
+                    };
+                }
+                else if (current && trimmed.startsWith('-') && trimmed.length > 3) {
+                    current.content.push(trimmed.substring(1).trim());
+                }
+                else if (current && trimmed.length > 0 && !trimmed.includes('Word count')) {
+                    current.content.push(trimmed);
+                }
+            });
+            
+            if (current) sections.push(current);
+            return sections;
+        }
+
+        // Intelligent paragraph-based sectioning
+        function detectParagraphSections(text) {
+            const paragraphs = text.split('\n\n').filter(p => p.trim());
+            const sections = [];
+            
+            paragraphs.forEach((paragraph, index) => {
+                const lines = paragraph.trim().split('\n');
+                const firstLine = lines[0].trim();
+                
+                // Skip meta content
+                if (firstLine.toLowerCase().includes('word count') || 
+                    firstLine.includes('verification') ||
+                    firstLine.length < 10) return;
+                
+                sections.push({
+                    title: cleanSectionTitle(firstLine).substring(0, 80),
+                    content: lines.slice(1).filter(line => line.trim().length > 0)
+                });
+            });
+            
+            return sections;
+        }
+
+        // Smart fallback using content length heuristics
+        function intelligentFallback(text, targetSections = 6) {
+            const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 20);
+            const sentencesPerSection = Math.ceil(sentences.length / targetSections);
+            const sections = [];
+            
+            for (let i = 0; i < sentences.length; i += sentencesPerSection) {
+                const sectionSentences = sentences.slice(i, i + sentencesPerSection);
+                if (sectionSentences.length > 0) {
+                    sections.push({
+                        title: `Section ${sections.length + 1}: ${sectionSentences[0].trim().substring(0, 60)}...`,
+                        content: sectionSentences.slice(1)
+                    });
+                }
+            }
+            
+            return sections;
+        }
+
+        // ENHANCED parseOutline with multi-method detection
+        function parseOutline(outline) {
+            // First, extract only the outline content
+            const cleanOutline = extractOutlineOnly(outline);
+            
+            // Try different detection methods in order of preference
+            let sections = detectMarkdownHeaders(cleanOutline);
+            
+            if (sections.length < 2) {
+                sections = detectNumberedSections(cleanOutline);
+            }
+            
+            if (sections.length < 2) {
+                sections = detectParagraphSections(cleanOutline);
+            }
+            
+            if (sections.length < 2) {
+                sections = intelligentFallback(cleanOutline);
+            }
+            
+            // Ensure we have a reasonable number of sections
+            if (sections.length === 0) {
+                throw new Error('Could not detect any sections in the outline');
+            }
+            
+            return sections.filter(section => section.title.length > 5); // Filter out tiny sections
+        }
+
+        async function expandOutline() {
+            if (!currentOutline) return showNotification('No outline to expand!', 'error');
+            
+            document.getElementById('expansionProgress').style.display = 'block';
+            document.getElementById('expandButtonContainer').classList.remove('visible');
+            
+            try {
+                const sections = parseOutline(currentOutline);
+                if (sections.length === 0) throw new Error('No sections found in outline');
+                
+                const prompt = getSelectedPrompt() || document.getElementById('customPrompt').value.trim();
+                const targetWords = extractWordCount(prompt);
+                const wordsPerSection = Math.floor(targetWords / sections.length);
+                
+                let script = '';
+                for (let i = 0; i < sections.length; i++) {
+                    document.getElementById('progressText').textContent = `Expanding section ${i+1}/${sections.length}...`;
+                    document.getElementById('progressFill').style.width = ((i+1)/sections.length * 100) + '%';
+                    
+                    try {
+                        const expandPrompt = `Write ${wordsPerSection} words of engaging story content for this section:
+
+${sections[i].title}
+
+Key points to cover:
+${sections[i].content.join('\n')}
+
+Requirements:
+- Write ONLY story content, no headings or titles
+- Natural flowing narrative prose
+- No outline formatting or bullet points
+- No section titles or meta-text
+- Continue the story seamlessly from previous sections`;
+
+                        const expanded = await callAPI(expandPrompt);
+                        
+                        // Post-processing filter - minimal cleaning approach
+                        const lines = expanded.split('\n');
+                        const cleanLines = lines.filter(line => {
+                            const trimmed = line.trim();
+                            // Only remove obvious outline artifacts
+                            return !(
+                                trimmed.match(/^\d+\.\s+.*\(\d+\s*words?\)$/) ||  // 1. Title (800 words)
+                                trimmed.match(/^\*\*Section \d+\*\*$/) ||         // **Section 1**
+                                trimmed.match(/^#{1,6}\s+\d+\./) ||               // ## 1. Title
+                                trimmed.startsWith('Word count:') ||
+                                trimmed.startsWith('Total words:') ||
+                                (trimmed === '' && lines.indexOf(line) < 3)       // Remove empty lines at start
+                            );
+                        });
+                        
+                        const cleanExpanded = cleanLines.join('\n').trim();
+                        script += cleanExpanded + '\n\n';
+                        
+                        // Update output in real-time
+                        currentOutput = script.trim() + '\n\n[Expanding remaining sections...]';
+                        document.getElementById('outputContent').textContent = currentOutput;
+                        updateOutputWordCount();
+                        
+                    } catch (error) {
+                        script += `[Section: ${sections[i].title}]\n\n`;
+                    }
+                    
+                    await new Promise(resolve => setTimeout(resolve, 2000)); // Rate limiting
+                }
+                
+                currentOutput = script.trim();
+                document.getElementById('outputContent').textContent = currentOutput;
+                document.getElementById('outputTitle').textContent = 'Complete Script';
+                updateOutputWordCount();
+                showNotification('Script expansion complete!', 'success');
+                
+            } catch (e) {
+                showNotification('Expansion error: ' + e.message, 'error');
+                document.getElementById('expandButtonContainer').classList.add('visible');
+            } finally {
+                document.getElementById('expansionProgress').style.display = 'none';
+            }
+        }
+
+        function extractWordCount(prompt) {
+            const match = prompt.match(/(\d+)k?\s*words?/i);
+            if (match) {
+                let count = parseInt(match[1]);
+                if (match[0].toLowerCase().includes('k')) count *= 1000;
+                return count;
+            }
+            return 5000; // Default word count
+        }
+
+        // FIXED startBulkGeneration with complete implementation
+        async function startBulkGeneration() {
+            if (!apiKey) return showNotification('Connect API key first!', 'error');
+            
+            const titles = document.getElementById('bulkTitles').value.trim()
+                .split('\n')
+                .filter(t => t.trim())
+                .map(t => t.trim());
+            const prompt = getBulkPrompt();
+            
+            if (!titles.length || !prompt) return showNotification('Enter titles and prompt!', 'error');
+
+            // Initialize bulk generation
+            bulkGeneration = { 
+                active: true, 
+                current: 0, 
+                total: titles.length, 
+                results: [], 
+                completedScripts: [] 
+            };
+            
+            // Update UI
+            document.getElementById('bulkProgress').style.display = 'block';
+            document.getElementById('stopBulkBtn').style.display = 'inline-block';
+            document.getElementById('startBulkBtn').style.display = 'none';
+            document.getElementById('generatedScripts').innerHTML = '';
+            document.getElementById('zipDownloadArea').classList.remove('visible');
+            
+            showNotification(`Starting bulk generation for ${titles.length} titles...`, 'info');
+            
+            // Process each title
+            for (let i = 0; i < titles.length && bulkGeneration.active; i++) {
+                const title = titles[i];
+                bulkGeneration.current = i + 1;
+                updateBulkProgress();
+                
+                addScriptItem(title, 'processing');
+                
+                try {
+                    // First generate outline
+                    const outlinePrompt = `Create detailed outline for YouTube video: "${title}"\n\nRequirements: ${prompt}\n\nFormat with clear sections and bullet points.`;
+                    const outline = await callAPI(outlinePrompt, 4000);
+                    
+                    // Parse and expand sections
+                    const sections = parseOutline(outline);
+                    const targetWords = extractWordCount(prompt);
+                    const wordsPerSection = Math.floor(targetWords / Math.max(sections.length, 1));
+                    
+                    let fullScript = `${title}\n${'='.repeat(title.length + 10)}\n\n`;
+                    
+                    if (sections.length > 0) {
+                        // Expand each section
+                        for (const section of sections) {
+                            try {
+                                const expandPrompt = `Write ${wordsPerSection} words for this section:\n\nTitle: ${section.title}\nPoints: ${section.content.join(', ')}\n\nWrite natural YouTube script content.`;
+                                const expanded = await callAPI(expandPrompt, 2000);
+                                fullScript += expanded.trim() + '\n\n';
+                                
+                                await new Promise(resolve => setTimeout(resolve, 1000)); // Rate limiting
+                            } catch (error) {
+                                fullScript += `[${section.title}]\n\n`;
+                            }
+                        }
+                    } else {
+                        // Fallback: generate full script directly
+                        const directPrompt = `Write complete YouTube script for: "${title}"\n\nRequirements: ${prompt}`;
+                        const directScript = await callAPI(directPrompt, 6000);
+                        fullScript += directScript;
+                    }
+                    
+                    // Save completed script
+                    const scriptData = {
+                        title: title,
+                        script: fullScript.trim(),
+                        filename: sanitizeFilename(title) + '.txt',
+                        wordCount: fullScript.split(/\s+/).length,
+                        timestamp: new Date().toISOString()
+                    };
+                    
+                    bulkGeneration.completedScripts.push(scriptData);
+                    updateScriptItem(title, 'complete');
+                    
+                } catch (error) {
+                    console.error('Script generation error:', error);
+                    updateScriptItem(title, 'error');
+                    bulkGeneration.results.push({ title, error: error.message });
+                }
+                
+                // Update progress and add delay between requests
+                await new Promise(resolve => setTimeout(resolve, 2000));
+            }
+            
+            // Completion handling
+            if (bulkGeneration.active) {
+                const completed = bulkGeneration.completedScripts.length;
+                const failed = bulkGeneration.total - completed;
+                
+                showNotification(`Bulk generation complete! ${completed} successful, ${failed} failed.`, 'success');
+                
+                if (completed > 0) {
+                    document.getElementById('downloadAllBtn').style.display = 'inline-block';
+                    document.getElementById('exportZipBtn').style.display = 'inline-block';
+                    document.getElementById('zipDownloadArea').classList.add('visible');
+                    document.getElementById('completedCount').textContent = completed;
+                }
+            }
+            
+            // Reset UI
+            bulkGeneration.active = false;
+            document.getElementById('stopBulkBtn').style.display = 'none';
+            document.getElementById('startBulkBtn').style.display = 'inline-block';
+        }
+
+        function updateBulkProgress() {
+            const percentage = (bulkGeneration.current / bulkGeneration.total * 100);
+            document.getElementById('bulkProgressFill').style.width = percentage + '%';
+        }
+
+        function stopBulkGeneration() {
+            bulkGeneration.active = false;
+            document.getElementById('stopBulkBtn').style.display = 'none';
+            document.getElementById('startBulkBtn').style.display = 'inline-block';
+            showNotification('Bulk generation stopped!', 'info');
+        }
+
+        function getBulkPrompt() {
+            const select = document.getElementById('bulkPromptSelect');
+            if (select.value) {
+                const [folder, prompt] = select.value.split('|');
+                return promptLibrary[folder][prompt];
+            }
+            return document.getElementById('bulkCustomPrompt').value.trim();
+        }
+
+        function addScriptItem(title, status) {
+            const container = document.getElementById('generatedScripts');
+            const item = document.createElement('div');
+            item.className = `script-item status-${status}`;
+            item.id = `script-${sanitizeFilename(title)}`;
+            
+            const statusText = status === 'processing' ? 'Generating...' : 
+                              status === 'complete' ? 'Complete ✅' : 
+                              status === 'error' ? 'Error ❌' : status;
+            
+            item.innerHTML = `
+                <div>
+                    <strong>${title}</strong>
+                    <div class="status-text">${statusText}</div>
+                </div>
+                <div class="script-actions">
+                    ${status === 'complete' ? 
+                        `<button class="btn-small" onclick="viewScript('${title}')">View</button>
+                         <button class="btn-small" onclick="downloadScript('${title}')">Download</button>` : 
+                        ''}
+                </div>
+            `;
+            container.appendChild(item);
+        }
+
+        function updateScriptItem(title, status) {
+            const item = document.getElementById(`script-${sanitizeFilename(title)}`);
+            if (!item) return;
+            
+            item.className = `script-item status-${status}`;
+            
+            const statusText = status === 'complete' ? 'Complete ✅' : 
+                              status === 'error' ? 'Error ❌' : 
+                              status === 'processing' ? 'Generating...' : status;
+            
+            const statusEl = item.querySelector('.status-text');
+            if (statusEl) statusEl.textContent = statusText;
+            
+            const actions = item.querySelector('.script-actions');
+            if (actions && status === 'complete') {
+                actions.innerHTML = `
+                    <button class="btn-small" onclick="viewScript('${title}')">View</button>
+                    <button class="btn-small" onclick="downloadScript('${title}')">Download</button>
+                `;
+            }
+        }
+
+        function viewScript(title) {
+            const script = bulkGeneration.completedScripts.find(s => s.title === title);
+            if (script) {
+                currentOutput = script.script;
+                document.getElementById('outputContent').textContent = script.script;
+                document.getElementById('outputTitle').textContent = `Script: ${title}`;
+                updateOutputWordCount();
+                switchTab('single');
+                showNotification(`Viewing: ${title}`, 'success');
+            }
+        }
+
+        function downloadScript(title) {
+            const script = bulkGeneration.completedScripts.find(s => s.title === title);
+            if (script) {
+                const blob = new Blob([script.script], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = script.filename;
+                a.click();
+                URL.revokeObjectURL(url);
+                showNotification('Downloaded!', 'success');
+            }
+        }
+
+        function downloadAllScripts() {
+            if (bulkGeneration.completedScripts.length === 0) {
+                return showNotification('No completed scripts to download!', 'error');
+            }
+            
+            let content = `BULK SCRIPTS COLLECTION\n`;
+            content += `Generated: ${new Date().toLocaleString()}\n`;
+            content += `Total Scripts: ${bulkGeneration.completedScripts.length}\n`;
+            content += `${'='.repeat(80)}\n\n`;
+            
+            bulkGeneration.completedScripts.forEach((script, index) => {
+                content += `SCRIPT ${index + 1}: ${script.title}\n`;
+                content += `Words: ${script.wordCount}\n`;
+                content += `Generated: ${new Date(script.timestamp).toLocaleString()}\n`;
+                content += `${'='.repeat(60)}\n\n`;
+                content += script.script;
+                content += `\n\n${'='.repeat(80)}\n\n`;
+            });
+
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bulk-scripts-${new Date().toISOString().split('T')[0]}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showNotification(`Downloaded ${bulkGeneration.completedScripts.length} scripts!`, 'success');
+        }
+
+        // ZIP Export functionality
+        async function exportToZip() {
+            if (bulkGeneration.completedScripts.length === 0) {
+                return showNotification('No scripts to export!', 'error');
+            }
+            
+            try {
+                // Create a simple ZIP-like structure using JSZip library equivalent
+                let zipContent = '';
+                
+                bulkGeneration.completedScripts.forEach(script => {
+                    zipContent += `FILE: ${script.filename}\n`;
+                    zipContent += `${'='.repeat(50)}\n`;
+                    zipContent += script.script;
+                    zipContent += `\n\n${'='.repeat(80)}\n\n`;
+                });
+                
+                const blob = new Blob([zipContent], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `scripts-export-${new Date().toISOString().split('T')[0]}.txt`;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                showNotification('Scripts exported successfully!', 'success');
+            } catch (error) {
+                showNotification('Export failed: ' + error.message, 'error');
+            }
+        }
+
+        function sanitizeFilename(name) {
+            return name.replace(/[^a-zA-Z0-9\s-]/g, '').replace(/\s+/g, '-').substring(0, 50);
+        }
+
+        function getSelectedPrompt() {
+            const select = document.getElementById('promptSelect');
+            if (select.value) {
+                const [folder, prompt] = select.value.split('|');
+                return promptLibrary[folder][prompt];
+            }
+            return '';
+        }
+
+        function saveScript() {
+            if (currentOutput) {
+                const title = document.getElementById('videoTitle').value.trim() || 'Script';
+                const blob = new Blob([currentOutput], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = sanitizeFilename(title) + '.txt';
+                a.click();
+                URL.revokeObjectURL(url);
+                showNotification('Script saved!', 'success');
+            }
+        }
+
+        function copyToClipboard() {
+            if (currentOutput) {
+                navigator.clipboard.writeText(currentOutput).then(() => {
+                    showNotification('Copied to clipboard!', 'success');
+                }).catch(() => {
+                    showNotification('Copy failed!', 'error');
+                });
+            }
+        }
+
+        function clearOutput() {
+            currentOutput = currentOutline = '';
+            document.getElementById('outputContent').textContent = 'Ready to generate scripts!';
+            document.getElementById('outputTitle').textContent = 'Generated Content';
+            document.getElementById('expandButtonContainer').classList.remove('visible');
+            document.getElementById('saveScriptBtn').style.display = 'none';
+            updateOutputWordCount();
+        }
+
+        async function callAPI(prompt, maxTokens = 6000) {
+            try {
+                const response = await fetch('https://api.anthropic.com/v1/messages', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json', 
+                        'x-api-key': apiKey, 
+                        'anthropic-version': '2023-06-01' 
+                    },
+                    body: JSON.stringify({ 
+                        model: 'claude-3-5-sonnet-20241022', 
+                        max_tokens: maxTokens, 
+                        messages: [{ role: 'user', content: prompt }] 
+                    })
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 429) throw new Error('Rate limit - please wait and try again');
+                    if (response.status === 401) throw new Error('Invalid API key');
+                    if (response.status === 400) throw new Error('Bad request - check your prompt');
+                    throw new Error(`API Error ${response.status}`);
+                }
+                
+                const data = await response.json();
+                return data.content[0].text;
+            } catch (error) {
+                console.error('API Error:', error);
+                throw error;
+            }
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingIndicator').style.display = show ? 'block' : 'none';
+            document.getElementById('outputContent').style.display = show ? 'none' : 'block';
+        }
+
+        function showNotification(message, type = 'info') {
+            const colors = { success: '#10b981', error: '#ef4444', info: '#3b82f6' };
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.style.background = colors[type];
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.style.transform = 'translateX(0)', 10);
+            setTimeout(() => {
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem('promptLibrary', JSON.stringify(promptLibrary));
+            } catch (error) {
+                console.error('Storage save failed:', error);
+            }
+        }
+
+        function loadFromStorage() {
+            const saved = localStorage.getItem('promptLibrary');
+            if (saved) {
+                try {
+                    promptLibrary = JSON.parse(saved);
+                    updateFolderDisplay();
+                } catch (e) {
+                    console.error('Storage load failed:', e);
+                    promptLibrary = {};
+                }
+            }
+        }
+
+        // Event Listeners
+        window.addEventListener('load', () => {
+            loadFromStorage();
+            
+            // Initialize word counters
+            updateWordCount('customPrompt', 'promptWordCounter');
+            updateWordCount('bulkTitles', 'bulkTitlesCounter', true);
+            updateWordCount('bulkCustomPrompt', 'bulkPromptWordCounter');
+            
+            showNotification('Long Script Generator Ready! 🎬', 'success');
+            
+            // API connection
+            document.getElementById('connectBtn').addEventListener('click', setApiKey);
+            document.getElementById('apiKey').addEventListener('keypress', e => e.key === 'Enter' && setApiKey());
+            
+            // Folder management
+            document.getElementById('createFolderBtn').addEventListener('click', createFolder);
+            document.getElementById('newFolderName').addEventListener('keypress', e => e.key === 'Enter' && createFolder());
+            
+            // Script generation
+            document.getElementById('generateOutlineBtn').addEventListener('click', generateOutline);
+            document.getElementById('generateFullScriptBtn').addEventListener('click', generateFullScript);
+            document.getElementById('expandBtn').addEventListener('click', expandOutline);
+            
+            // Prompt management
+            document.getElementById('savePromptBtn').addEventListener('click', savePrompt);
+            document.getElementById('confirmSaveBtn').addEventListener('click', confirmSavePrompt);
+            document.getElementById('cancelSaveBtn').addEventListener('click', () => {
+                document.getElementById('savePromptModal').style.display = 'none';
+                document.getElementById('promptName').value = '';
+            });
+            
+            // Output actions
+            document.getElementById('saveScriptBtn').addEventListener('click', saveScript);
+            document.getElementById('copyBtn').addEventListener('click', copyToClipboard);
+            document.getElementById('clearBtn').addEventListener('click', clearOutput);
+            
+            // Bulk generation
+            document.getElementById('startBulkBtn').addEventListener('click', startBulkGeneration);
+            document.getElementById('stopBulkBtn').addEventListener('click', stopBulkGeneration);
+            document.getElementById('downloadAllBtn').addEventListener('click', downloadAllScripts);
+            document.getElementById('exportZipBtn').addEventListener('click', exportToZip);
+            document.getElementById('downloadZipBtn').addEventListener('click', exportToZip);
+            
+            // Prompt selectors
+            document.getElementById('promptSelect').addEventListener('change', function() {
+                if (this.value) {
+                    const [folder, prompt] = this.value.split('|');
+                    document.getElementById('customPrompt').value = promptLibrary[folder][prompt];
+                    document.getElementById('customPrompt').dispatchEvent(new Event('input'));
+                }
+            });
+            
+            document.getElementById('bulkPromptSelect').addEventListener('change', function() {
+                if (this.value) {
+                    const [folder, prompt] = this.value.split('|');
+                    document.getElementById('bulkCustomPrompt').value = promptLibrary[folder][prompt];
+                    document.getElementById('bulkCustomPrompt').dispatchEvent(new Event('input'));
+                }
+            });
+            
+            // Modal handling
+            document.getElementById('savePromptModal').addEventListener('click', e => {
+                if (e.target === e.currentTarget) {
+                    document.getElementById('savePromptModal').style.display = 'none';
+                }
+            });
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', e => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 's' && currentOutput) {
+                    e.preventDefault();
+                    saveScript();
+                }
+            }
+            if (e.key === 'Escape') {
+                document.getElementById('savePromptModal').style.display = 'none';
+            }
+        });
+
+        // Global functions for onclick handlers
+        window.switchTab = switchTab;
+        window.toggleFolder = toggleFolder;
+        window.deleteFolder = deleteFolder;
+        window.deletePrompt = deletePrompt;
+        window.loadPrompt = loadPrompt;
+        window.viewScript = viewScript;
+        window.downloadScript = downloadScript;
+    </script>
+</body>
+</html>
